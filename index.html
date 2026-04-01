@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clicker do Milhão - Mobile & PC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ffd700;
+            --secondary: #4caf50;
+            --bg: #0f0f0f;
+            --card-bg: #1e1e1e;
+            --text: #ffffff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* CONTAINER PRINCIPAL RESPONSIVO */
+        .main-wrapper {
+            display: grid;
+            grid-template-columns: 1fr; /* Padrão: 1 coluna (Celular) */
+            gap: 20px;
+            padding: 15px;
+            width: 100%;
+            max-width: 1400px;
+        }
+
+        /* AJUSTE PARA COMPUTADOR (Telas maiores que 1024px) */
+        @media (min-width: 1024px) {
+            .main-wrapper {
+                grid-template-columns: 320px 1fr 350px; /* 3 colunas no PC */
+                height: 100vh;
+                padding: 20px;
+            }
+            .sidebar-right { overflow-y: auto; }
+            .sidebar-left { overflow-y: auto; }
+        }
+
+        .panel {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #333;
+            margin-bottom: 15px;
+        }
+
+        /* ÁREA DO CLIQUE (CENTRO) */
+        .game-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            order: -1; /* No celular, o botão de clique sobe para o topo */
+        }
+
+        @media (min-width: 1024px) {
+            .game-center { order: 0; } /* No PC volta ao centro */
+        }
+
+        .money-display {
+            font-size: clamp(2rem, 8vw, 3.5rem); /* Fonte diminui no celular */
+            font-weight: 800;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        #main-button {
+            width: clamp(200px, 60vw, 280px); /* Botão menor no celular */
+            height: clamp(200px, 60vw, 280px);
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffd700 0%, #b8860b 100%);
+            border: 8px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            font-size: clamp(60px, 15vw, 100px);
+            transition: transform 0.05s;
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);
+            margin: 20px 0;
+        }
+
+        #main-button:active { transform: scale(0.92); }
+
+        /* UPGRADES */
+        .upgrade-item {
+            background: #2a2a2a;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            border-left: 5px solid var(--secondary);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .upgrade-item.mpc-type { border-left-color: #3498db; }
+        .upgrade-item.disabled { opacity: 0.4; pointer-events: none; }
+
+        .upgrade-header { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.9rem; }
+        .upgrade-desc { font-size: 0.7rem; color: #aaa; margin-top: 4px; }
+
+        /* ÁREA VIP E PIX */
+        .pix-box {
+            background: #121212;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px dashed var(--primary);
+            font-size: 0.8rem;
+        }
+
+        .vip-input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: none;
+            background: #333;
+            color: white;
+        }
+
+        .btn-vip {
+            background: linear-gradient(45deg, #b8860b, #ffd700);
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .vip-status {
+            background: #2ecc71;
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        /* ANIMAÇÃO DE TEXTO FLUTUANTE */
+        .particle {
+            position: absolute;
+            color: #4caf50;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+            z-index: 1000;
+        }
+
+        @keyframes floatUp {
+            to { transform: translateY(-80px); opacity: 0; }
+        }
+
+        /* BARRA DE PROGRESSO */
+        .progress-container {
+            width: 100%;
+            max-width: 400px;
+            background: #333;
+            height: 12px;
+            border-radius: 10px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    
+    <!-- LADO ESQUERDO: VIP E DOAÇÃO -->
+    <div class="sidebar-left">
+        <div class="panel">
+            <h3 style="margin-top:0">👑 Área VIP</h3>
+            <p style="font-size: 0.8rem;">Ative seu código recebido por e-mail:</p>
+            <input type="text" id="vip-code" class="vip-input" placeholder="Ex: diamante1010">
+            <button class="btn-vip" onclick="redeemCode()">ATIVAR CÓDIGO</button>
+            <div id="active-vips"></div>
+        </div>
+
+        <div class="panel">
+            <h3 style="margin-top:0">💰 Loja / Pix</h3>
+            <div class="pix-box">
+                <strong>Chave Pix (Celular):</strong><br>
+                <span style="color: var(--primary); font-size: 1.1rem;">05659682030</span><br><br>
+                <strong>Vips:</strong><br>
+                🥉 Bronze: R$ 5,00 (2x)<br>
+                🥈 Ouro: R$ 10,00 (6x)<br>
+                💎 Diamante: R$ 15,00 (20x)<br><br>
+                <small>Envie o comprovante para:<br>clickerdomilhaooficial@gmail.com</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- CENTRO: JOGO -->
+    <div class="game-center">
+        <h2 style="margin:0; color: #888; font-size: 1rem;">CLICKER DO MILHÃO</h2>
+        <div class="money-display" id="money-display">R$ 0,00</div>
+        <p id="stats-display" style="font-size: 0.9rem; margin: 0;">Clique: R$ 1 | Por Seg: R$ 0</p>
+        
+        <button id="main-button">💵</button>
+        
+        <div class="progress-container">
+            <div id="progress-bar" style="background: var(--primary); width: 0%; height: 100%; transition: 0.3s;"></div>
+        </div>
+        <p style="font-size: 0.7rem; margin-top: 5px;">Progresso para o 1º Milhão</p>
+        
+        <button onclick="resetGame()" style="background:none; border:none; color:#444; cursor:pointer; font-size:0.7rem; margin-top:10px">Resetar Jogo</button>
+    </div>
+
+    <!-- LADO DIREITO: UPGRADES -->
+    <div class="sidebar-right">
+        <h3 style="margin-top:0">🛠️ Melhorias (40+)</h3>
+        <div id="upgrades-list"></div>
+    </div>
+
+</div>
+
+<script>
+    // ESTADO INICIAL
+    let state = {
+        money: 0,
+        clickPower: 1,
+        mps: 0,
+        multiplier: 1,
+        usedCodes: [],
+        upgradesOwned: Array(40).fill(0)
+    };
+
+    // NOMES DOS 40 UPGRADES
+    const clickNames = ["Luva de Pedreiro", "Mouse Gamer", "Teclado Mecânico", "Fibra Óptica", "Dedo de Ouro", "Script de Autoclick", "Energia Estática", "Poder Mental", "Clique Quântico", "Satélite Dedicado", "IA Assistente", "Super Condutor", "Nanotecnologia", "Anel de Poder", "Martelo de Thor", "Luva do Infinito", "Clique de Deus", "Big Bang Click", "Multiverso", "Dominador da Realidade"];
+    const autoNames = ["Vendedor de Bala", "Banca de Jornal", "Carrinho de Dog", "Loja de Bairro", "Supermercado", "Franquia VIP", "Fábrica de Rolo", "Shopping Center", "Banco Regional", "Plataforma de Petróleo", "Corretora de Cripto", "Rede Social", "Exploração Espacial", "Mineração em Marte", "Esfera de Dyson", "Buraco Negro", "Galáxia Privada", "Simulação de Universo", "Conselho Galáctico", "Deus da Economia"];
+
+    const upgradeData = [];
+    for(let i=0; i<20; i++) upgradeData.push({ id: i, name: clickNames[i], baseCost: (i+1)*20*Math.pow(1.5, i), power: (i+1)*2, type: 'mpc' });
+    for(let i=0; i<20; i++) upgradeData.push({ id: i+20, name: autoNames[i], baseCost: (i+1)*120*Math.pow(1.6, i), power: (i+1)*12, type: 'mps' });
+
+    // FUNÇÕES DE PERSISTÊNCIA
+    function loadGame() {
+        const saved = localStorage.getItem('milhao_mobile_v1');
+        if(saved) {
+            state = JSON.parse(saved);
+            updateUI();
+        }
+    }
+
+    function saveGame() {
+        localStorage.setItem('milhao_mobile_v1', JSON.stringify(state));
+    }
+
+    function resetGame() {
+        if(confirm("Deseja mesmo resetar?")) {
+            localStorage.removeItem('milhao_mobile_v1');
+            location.reload();
+        }
+    }
+
+    // LÓGICA DO JOGO
+    function updateUI() {
+        document.getElementById('money-display').innerText = state.money.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('stats-display').innerText = `Clique: R$ ${(state.clickPower * state.multiplier).toFixed(2)} | Seg: R$ ${(state.mps * state.multiplier).toFixed(2)}`;
+        
+        const prog = Math.min((state.money / 1000000) * 100, 100);
+        document.getElementById('progress-bar').style.width = prog + "%";
+
+        const vipDiv = document.getElementById('active-vips');
+        vipDiv.innerHTML = state.usedCodes.map(c => `<div class="vip-status">✓ VIP ${c.toUpperCase()}</div>`).join(' ');
+
+        const container = document.getElementById('upgrades-list');
+        container.innerHTML = '';
+        upgradeData.forEach((up, i) => {
+            const cost = Math.ceil(up.baseCost * Math.pow(1.15, state.upgradesOwned[i]));
+            const canAfford = state.money >= cost;
+            const card = document.createElement('div');
+            card.className = `upgrade-item ${up.type === 'mpc' ? 'mpc-type' : ''} ${canAfford ? '' : 'disabled'}`;
+            card.onclick = () => {
+                if(state.money >= cost) {
+                    state.money -= cost;
+                    state.upgradesOwned[i]++;
+                    if(up.type === 'mpc') state.clickPower += up.power;
+                    else state.mps += up.power;
+                    saveGame();
+                    updateUI();
+                }
+            };
+            card.innerHTML = `
+                <div class="upgrade-header">
+                    <span>${up.name} (${state.upgradesOwned[i]})</span>
+                    <span style="color:var(--secondary)">R$ ${cost > 1000000 ? (cost/1000000).toFixed(1)+'M' : cost.toLocaleString()}</span>
+                </div>
+                <div class="upgrade-desc">+${up.power} por ${up.type === 'mpc' ? 'clique' : 'segundo'}</div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function redeemCode() {
+        const code = document.getElementById('vip-code').value.trim().toLowerCase();
+        if(state.usedCodes.includes(code)) return alert("Código já usado!");
+
+        let bonus = 0;
+        if(code === "bronze555") bonus = 2;
+        else if(code === "ouro777") bonus = 6;
+        else if(code === "diamante1010") bonus = 20;
+
+        if(bonus > 0) {
+            state.multiplier = Math.max(state.multiplier, bonus);
+            state.usedCodes.push(code);
+            alert("VIP Ativado!");
+            saveGame();
+            updateUI();
+        } else {
+            alert("Código Inválido!");
+        }
+    }
+
+    // EVENTO DE CLIQUE
+    document.getElementById('main-button').addEventListener('click', (e) => {
+        const val = state.clickPower * state.multiplier;
+        state.money += val;
+        
+        // Partícula
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = e.pageX + 'px';
+        p.style.top = e.pageY + 'px';
+        p.innerText = `+R$${val.toFixed(1)}`;
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+        
+        updateUI();
+    });
+
+    // LOOP
+    setInterval(() => {
+        if(state.mps > 0) {
+            state.money += (state.mps * state.multiplier) / 10;
+            updateUI();
+        }
+    }, 100);
+
+    setInterval(saveGame, 10000);
+    loadGame();
+    updateUI();
+</script>
+
+</body>
+</html>
